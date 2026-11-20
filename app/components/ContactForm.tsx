@@ -23,6 +23,8 @@ interface ContactFormProps {
    * arrives from a project's "Inquire about booking this piece" link.
    */
   pieceTitle?: string;
+  /** Whether the visitor wants to book `pieceTitle` or commission one like it. */
+  pieceIntent?: "book" | "commission";
 }
 
 // Set via .env.local — NEXT_PUBLIC_ so the browser can POST directly to HubSpot.
@@ -46,13 +48,22 @@ export default function ContactForm({
   sanityImage,
   email = "info@lookingup.art",
   pieceTitle,
+  pieceIntent = "book",
 }: ContactFormProps) {
-  // Prefills (not locks) the message so the visitor can still edit it.
+  // Prefills (not locks) the reason and message so the visitor can still edit them.
   const [form, setForm] = useState(() => ({
     name: "",
     email: "",
-    reason: "",
-    message: pieceTitle ? `I'm interested in booking: ${pieceTitle}` : "",
+    reason: !pieceTitle
+      ? ""
+      : pieceIntent === "commission"
+        ? "Commission a new artwork"
+        : "Bring existing work to our event or venue",
+    message: !pieceTitle
+      ? ""
+      : pieceIntent === "commission"
+        ? `I'd like to commission something like ${pieceTitle}.`
+        : `I'm interested in booking: ${pieceTitle}`,
     newsletter: false,
   }));
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");

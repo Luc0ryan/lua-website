@@ -35,15 +35,27 @@ export type Artwork = {
   gallery?: GalleryImage[];
   crew?: string[];
   press?: { text?: string; url?: string }[];
+  /** Every stop this project has shown at. Only fetched for the project page. */
+  locations?: ProjectLocation[];
+};
+
+export type ProjectLocation = {
+  _id: string;
+  venueName?: string;
+  city?: string;
+  year?: number;
+  locationState?: "current" | "past";
 };
 
 // cache() dedupes the fetch between generateMetadata and the page render.
 export const getArtworkBySlug = cache(async (slug: string): Promise<Artwork | null> => {
   return sanityFetch<Artwork | null>(
     `*[_type == "project" && slug.current == $slug][0]{
-      _id, title, slug, image, city, year, placement, materials,
+      _id, title, slug, image, city, year, placement, materials, interactive,
       description, footprint, typology, status, quote, sections, crew, press,
-      gallery[]{ ..., "aspectRatio": asset->metadata.dimensions.aspectRatio }
+      gallery[]{ ..., "aspectRatio": asset->metadata.dimensions.aspectRatio },
+      "locations": *[_type == "location" && references(^._id)]
+        | order(locationState asc, year desc){ _id, venueName, city, year, locationState }
     }`,
     { slug }
   );
