@@ -2,11 +2,13 @@
 
 ## Near launch
 - [ ] Add webhooks to track where potential LUA clients end up landing on "Contact Us" from — i.e. which page/section they came from before converting.
-- [ ] Delete `app/components/_archive/` folder (unused hero/section variants, see CLEANUP.md)
-- [ ] Delete unused `app/components/StageIndex.tsx` and `app/components/dot-system/` (only the removed `/ben-day` page and the archive used them)
-- [ ] Refresh `PROJECT.md` (still describes `/artworks`, `Nav.tsx`, the `artwork` schema, `InstagramGrid`)
-- [ ] Add a default 1200×630 Open Graph image to `app/layout.tsx` metadata
-- [ ] Decide fate of unused Sanity pieces: `staffMember`, `instagramPost`, `homepage` schemas; `getStaffMembers`
+- [ ] About page: replace placeholder "How we started" copy and the CHRONOLOGY rows
+- [ ] Donate FAQ: Sri to confirm the IRS legal name (`donate/faqs.tsx`)
+- [ ] Create the HubSpot newsletter form and set `NEXT_PUBLIC_HUBSPOT_NEWSLETTER_FORM_ID`
+- [ ] Wire donation analytics (`trackEvent` in `DonateClient.tsx`) once an analytics tool is chosen
+- [ ] Refresh or clear the stale 2025 campaign in `config/campaign.ts`
+- [ ] Re-export oversized images in `public/images` (`commission/value-1.png` 21 MB, `about/hero.jpg` 15 MB)
+- [ ] Confirm Stripe donor email receipts are on (no webhook records donations on our side)
 
 ## Map handoff (after client sign-off on `/map/demo`)
 - [ ] Create the client's own Google account/Cloud project (use their email), enable billing, and generate a new Maps API key.

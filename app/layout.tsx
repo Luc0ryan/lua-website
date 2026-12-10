@@ -31,6 +31,14 @@ export const metadata: Metadata = {
     siteName: "Looking Up Arts",
     type: "website",
     locale: "en_US",
+    images: [
+      {
+        url: "/og-default.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Looking Up Arts — a climbable sculpture on the playa at Black Rock City",
+      },
+    ],
   },
   twitter: { card: "summary_large_image" },
 };

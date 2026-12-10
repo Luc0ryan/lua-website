@@ -50,3 +50,6 @@ next-env.d.ts
 /dist
 /.vinext
 /.wrangler
+
+# Claude Code per-machine settings
+.claude/settings.local.json

@@ -188,23 +188,6 @@ export async function getMapLocations(): Promise<MapLocation[]> {
   );
 }
 
-export type StaffMember = {
-  _id: string;
-  name: string;
-  role?: string;
-  photo?: { asset: { _ref: string }; hotspot?: object };
-  displayOrder?: number;
-};
-
-export async function getStaffMembers(): Promise<StaffMember[]> {
-  return sanityFetch<StaffMember[]>(
-    `*[_type == "staffMember"]
-      | order(displayOrder asc, _createdAt asc) {
-        _id, name, role, photo, displayOrder
-      }`
-  );
-}
-
 export type SiteSettings = {
   uppercaseTitles: boolean;
 };

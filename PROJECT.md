@@ -1,221 +1,81 @@
 # LUA Website — Project Reference
 
-**Looking Up Arts** — interactive public art collective site.  
-Stack: Next.js 16 (App Router) · Sanity 5 · Tailwind 4 · TypeScript · React 19
+**Looking Up Arts** — large-scale interactive public art non-profit.
+Stack: Next.js 16 (App Router) · React 19 · Sanity 5 · Tailwind 4 · TypeScript · Stripe · HubSpot · Mapbox
+
+Setup and env vars: see `README.md` and `.env.example`. Design conventions (cards, gallery, hover): see `AGENTS.md`.
 
 ---
 
-## Route Structure
+## Routes
 
 ```
 app/
-├── layout.tsx                    Root: fonts, metadata, html/body shell
-├── globals.css                   Tailwind @theme + CSS variable definitions
+├── layout.tsx                 Root: fonts, default metadata + OG image, siteSettings (title case)
+├── globals.css                Tailwind @theme + CSS variables (no tailwind.config)
+├── robots.ts · sitemap.ts     sitemap includes every project slug, refreshes with Sanity
+├── error.tsx · not-found.tsx
 ├── (main)/
-│   ├── layout.tsx                Injects <Nav> + <Footer> for all main pages
-│   ├── page.tsx                  Home: Hero → Editorial → TouringHome → CommissionHome → InstagramGrid
-│   ├── about/page.tsx
-│   ├── artworks/
-│   │   ├── page.tsx              Server: fetches all artworks, renders gallery
-│   │   ├── ArtworksGallery.tsx   Client: filter state shell
-│   │   ├── ArtworkGrid.tsx       Alternating 3-up / 2-up rows
-│   │   ├── FilterBar.tsx         Filter pill UI
-│   │   └── buildRows.ts          Array → Row[] split utility
-│   ├── community/page.tsx
-│   ├── contact/page.tsx
-│   └── projects/
-│       ├── page.tsx
-│       └── [slug]/page.tsx
-├── components/
-│   ├── Nav.tsx                   Fixed navbar — scroll-aware, mobile menu (client)
-│   ├── Footer.tsx                Multi-column footer (server)
-│   ├── ContactForm.tsx           HubSpot form (client)
-│   ├── HeroAccordion.tsx         Flex-based accordion (client)
-│   └── sections/
-│       ├── Hero.tsx              Hero section with DotPanel background (server)
-│       ├── Editorial.tsx
-│       ├── HomeGallery.tsx       7/5 asymmetric gallery — shared by Touring/Commission (server)
-│       ├── TouringHome.tsx       Fetches role="touring" artworks, feeds HomeGallery
-│       ├── CommissionHome.tsx    Fetches role="commission" artworks, feeds HomeGallery
-│       └── InstagramGrid.tsx     5-col desktop / 2-col mobile (server)
-│   └── dot-system/
-│       ├── index.ts
-│       ├── DotPanel.tsx          Main dot pattern composite
-│       ├── DotMask.tsx           Shaped masks (peak, etc.)
-│       └── DotField.tsx          Dot renderer
-└── studio/[[...tool]]/           Sanity Studio at /studio
+│   ├── layout.tsx             SiteNav + Footer + BackToTop
+│   ├── page.tsx               Home: HeroFull → Editorial → CommissionHome → TouringHome
+│   ├── projects/              Index: ArtworksGallery (filters/search) → ArtworkGrid (buildRows)
+│   │   └── [slug]/            Project page: facts, sections, gallery (buildGalleryRows),
+│   │                          tour history, related works, closing CTA (projectCta)
+│   ├── commission/            Commission landing (sections/commission/*)
+│   ├── about/                 Mission, story, team (hardcoded TEAM), chronology
+│   ├── map/                   MapExplorer (Mapbox) — /map/demo is gated by MAP_DEMO
+│   ├── donate/                DonateClient → /api/stripe/* ; thank-you/
+│   ├── contact/               ContactForm (HubSpot), prefilled via ?title=&intent=
+│   └── design/                Internal UI reference — 404 in production
+├── api/stripe/checkout        One-time donation (Checkout, mode=payment)
+├── api/stripe/subscription    Monthly donation (Checkout, mode=subscription)
+└── studio/[[...tool]]/        Sanity Studio at /studio
 ```
 
----
-
-## Design Tokens
-
-CSS variables defined in `app/globals.css`, exposed to Tailwind via `@theme inline`.
-
-| Variable | Value | Tailwind |
-|---|---|---|
-| `--bg` | `#F2EFEA` | `bg-bg` / `text-bg` |
-| `--fg` | `#111111` | `text-fg` |
-| `--pink` | `#DC738F` | `text-pink` / `bg-pink` |
-| `--lua-pink` | `#C91F6E` | `text-lua-pink` |
-| `--gray-label` | `#888` | `text-gray-label` |
-| `--footer-bg` | `#E8E4DF` | `bg-footer-bg` |
-| `--gutter` | `clamp(24px, 4vw, 64px)` | `px-gutter` / `mx-gutter` |
-
-**Fonts** (loaded in `app/layout.tsx` via `next/font/google`):
-- `DM Sans` → `--font-dm-sans` → applies to `h1–h6, .font-heading`
-- `Inter` → `--font-inter` → body default
-
-No `tailwind.config` file — Tailwind 4 reads everything from `globals.css`.
+Shared components live in `app/components/` (`ArtworkCard`, `HeroCycler`, `HomeNav`/`NavOverlay`/`SiteNav`, `Footer`, `ProjectMap`, `MapExplorer`, `ui/*` primitives, `sections/*`).
 
 ---
 
-## Typography Conventions
+## Data layer (`sanity/lib/`)
 
-Artwork card title pattern (eyebrow + title):
-- **Eyebrow** (city/location): `text-xs uppercase tracking-wide text-fg/50`
-- **Title**: `font-heading font-bold uppercase`
-  - Featured cards: `text-[18px]`
-  - Standard cards: `text-base`
+- `client.ts` — always fetch via `sanityFetch(query, params, revalidate = 60)`, never `client.fetch` directly.
+- `queries.ts` — all GROQ. Homepage sections read references from the `homepage` singleton; project page uses `getArtworkBySlug` (wrapped in `cache()` for metadata + render).
+- `image.ts` — `urlFor()`; never hardcode `.width()/.height()`, let `sizes` drive resolution.
+- `lib/projectSubtitle.ts` — card/hero/page subtitle. `lib/hotspot.ts` — Sanity hotspot → `object-position`.
 
----
+## Sanity schemas (`sanity/schemas/`)
 
-## Image Conventions
+| Type | Purpose |
+|---|---|
+| `project` | title, slug (auto), year, image, placement (`touring` · `permanent` · `exhibition`), city, page content (description, footprint, typology, status, quote, sections, gallery, crew, press), filters (materials, interactive) |
+| `location` | A stop for a project: venueName, city, year, geopoint, locationState (`current` · `past`). Drives /map and tour history |
+| `homepage` | Singleton: heroProjects, touringProjects, commissionProjects (references) |
+| `siteSettings` | Singleton: uppercaseTitles |
 
-- **Never** hardcode `.width()` / `.height()` on `urlFor` — use aspect ratios and let `sizes` drive resolution
-- Builder: `import { urlFor } from "@/sanity/lib/image"` → `urlFor(image).fit("crop").url()`
-- Hover scale (standard): `group-hover:scale-[1.03] transition-transform duration-500 ease-out` on `<Image>`, `group` on the wrapping `<div>`
-- `next/image` remote pattern: `cdn.sanity.io` (configured in `next.config.ts`)
-- Image formats: `avif`, `webp`
-
----
-
-## Component Conventions
-
-**Server vs Client**
-- Default to server components (async, data-fetching)
-- `"use client"` only for: state, events, scroll listeners, animations
-
-**Props typing**
-```typescript
-type Props = { artworks: Artwork[] };
-export default function Component({ artworks }: Props) { ... }
-```
-
-**Data fetching** — call query functions from `sanity/lib/queries.ts` directly in server components:
-```typescript
-const artworks = await getMarqueeArtworks();
-```
-
-**Asymmetric grids** (HomeGallery): desktop col splits are 7/5 using CSS grid.  
-**Row builder** (ArtworkGrid): `buildRows()` splits flat arrays into alternating 3-col / 2-col rows.
+Custom Studio publish actions are in `sanity/actions/documentActions.tsx` (required slug, location auto-swap, add location, resolve to permanent).
 
 ---
 
-## Sanity Schemas
+## Design tokens (`app/globals.css`)
 
-### `artwork`
+| Variable | Value |
+|---|---|
+| `--bg` | `#FFFFFF` |
+| `--fg` | `#1C1410` |
+| `--pink` / `--lua-pink` | `#DC738F` / `#C91F6E` |
+| `--pink-fill` | `#fdf1f5` |
+| `--purple-commission` | `#7E22CE` |
+| `--gray-label` / `--text-muted` | `#888` / `#6d6d6d` |
+| `--footer-bg` | `#F5F3F0` |
+| `--gutter` | `clamp(24px, 4vw, 64px)` |
 
-| Field | Type | Purpose |
-|---|---|---|
-| `title` | string | |
-| `image` | image (hotspot) | |
-| `city` | string | e.g. `"Jackson, TN"` |
-| `placement` | `"touring" \| "permanent" \| "temporary"` | |
-| `year` | number | |
-| `interactive` | boolean | Enables Interactive filter tag |
-| `featured` | boolean | Triggers 2-up featured row layout on /artworks |
-| `displayOrder` | number | Position in /artworks gallery |
-| `materials` | string[] (free tags) | Drives the Materials filter; matched case-insensitively in code |
-| `role` | `"hero" \| "touring" \| "commission" \| null` | Homepage section placement — independent of `placement` |
-| `heroOrder` | number | Position in hero accordion (role=hero) |
-| `touringOrder` | number | Position in homepage Touring section (role=touring, max 3 shown) |
-| `commissionOrder` | number | Position in homepage Commission section (role=commission, max 3 shown) |
-| `description` | text | **Future** — reserved for the `/projects/[slug]` template, not rendered yet |
-
-### `instagramPost`
-
-| Field | Type | Notes |
-|---|---|---|
-| `image` | image (hotspot) | Required |
-| `alt` | string | Required |
-| `postUrl` | url | Link to original IG post |
+Fonts (`next/font/google`): DM Sans → `font-sans`, Archivo → `font-heading`, Archivo Narrow → footer wordmark only.
 
 ---
 
-## GROQ Queries (`sanity/lib/queries.ts`)
+## Integrations
 
-| Function | Filter | Order | Limit |
-|---|---|---|---|
-| `getMarqueeArtworks()` | `role == "hero"` | `heroOrder asc` | — |
-| `getTouringArtworks()` | `role == "touring"` | `touringOrder asc` | 3 |
-| `getCommissionArtworks()` | `role == "commission"` | `commissionOrder asc` | 3 |
-| `getArtworksIndex()` | all | `displayOrder asc, _createdAt asc` | — |
-| `getInstagramPosts()` | all | `_createdAt desc` | 10, revalidate 24h |
-
----
-
-## TypeScript Types
-
-```typescript
-type Artwork = {
-  _id: string;
-  title: string;
-  image: { asset: { _ref: string }; hotspot?: object };
-  city?: string;
-  year?: number;
-  placement?: "touring" | "permanent" | "temporary";
-  materials?: string[];
-  interactive?: boolean;
-  featured?: boolean;
-  displayOrder?: number;
-  role?: "hero" | "touring" | "commission";
-  heroOrder?: number;
-  touringOrder?: number;
-  commissionOrder?: number;
-  description?: string; // future — /projects/[slug], not rendered yet
-};
-
-type InstagramPost = {
-  _id: string;
-  image: { asset: { _ref: string }; hotspot?: object };
-  alt: string;
-  postUrl?: string;
-};
-```
-
----
-
-## Key Dependencies
-
-| Package | Version | Purpose |
-|---|---|---|
-| `next` | 16.x | Framework |
-| `react` | 19.x | UI |
-| `sanity` | 5.x | CMS + Studio |
-| `@sanity/client` | 7.x | Data fetching |
-| `@sanity/image-url` | 2.x | Image URL builder |
-| `next-sanity` | 12.x | Next + Sanity integration |
-| `tailwindcss` | 4.x | Styling (config-less, `@theme` in CSS) |
-| `lucide-react` | 1.x | Icons |
-| `stripe` | 22.x | Payments |
-| `styled-components` | 6.x | Occasional CSS-in-JS |
-
----
-
-## Environment Variables
-
-```
-NEXT_PUBLIC_SANITY_PROJECT_ID
-NEXT_PUBLIC_SANITY_DATASET
-```
-
----
-
-## Metadata
-
-- **Site title**: "Looking Up Arts"
-- **Description**: "Interactive art built to bring people together."
-- **Studio path**: `/studio`
-- **Sanity API version**: `2024-01-01`
-- **Sanity CDN**: enabled
+- **Stripe** — `lib/stripe.ts`; return URLs always from `SITE_URL`, never request headers. $1–$50k limits.
+- **HubSpot** — Contact form and footer newsletter post directly to the Forms API (separate form IDs).
+- **Maps** — Mapbox renders `/map`; the Google Maps key only powers the Studio location picker.
+- **Campaign banner** — `config/campaign.ts`, shown on /donate when enabled and not expired.
